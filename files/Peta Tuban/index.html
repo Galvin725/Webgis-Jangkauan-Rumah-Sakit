@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            display: flex;
+        }
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+        .info-panel {
+            width: 350px;
+            height: 100%;
+            background-color: #f8f9fa;
+            box-shadow: -2px 0 5px rgba(0,0,0,0.1);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .info-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0;
+        }
+        .info-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .info-table tr {
+            border-bottom: 1px solid #ddd;
+        }
+        .info-table th {
+            background-color: #f0f0f0;
+            padding: 10px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            width: 40%;
+        }
+        .info-table td {
+            padding: 10px;
+            color: #555;
+        }
+        .empty-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #999;
+            text-align: center;
+            font-style: italic;
+            padding: 20px;
+        }
+        .panel-tabs {
+            display: flex;
+            background-color: rgba(0, 0, 0, 0.1);
+            border-bottom: 2px solid rgba(0, 0, 0, 0.2);
+        }
+        .panel-tab {
+            flex: 1;
+            padding: 12px 15px;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+        .panel-tab:hover {
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+        .panel-tab.active {
+            border-bottom-color: #ffd700;
+            background-color: rgba(0, 0, 0, 0.15);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .stats-controls {
+            padding: 15px;
+            background-color: #f0f0f0;
+            border-bottom: 1px solid #ddd;
+        }
+        .stats-control-group {
+            margin-bottom: 12px;
+        }
+        .stats-control-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .stats-control-select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            background-color: white;
+            cursor: pointer;
+            transition: border-color 0.3s ease;
+        }
+        .stats-control-select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 3px rgba(102, 126, 234, 0.3);
+        }
+        .stats-results {
+            padding: 15px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .stats-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .stats-item.min {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .stats-item.max {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .stats-item.avg {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        .stats-item.sum {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+        .stats-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+        .stats-value {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .stats-message {
+            text-align: center;
+            color: #999;
+            padding: 30px 15px;
+            font-size: 14px;
+        }
+        .stats-count {
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #ddd;
+        }
+        </style>
+        <title></title>
+    </head>
+    <body>
+        <div class="info-panel">
+            <div class="info-header">
+                <span id="info-title">Detail Informasi</span>
+                <button class="close-btn" id="close-panel" title="Tutup panel">✕</button>
+            </div>
+            <div class="panel-tabs">
+                <button class="panel-tab active" id="tab-details" data-tab="details">📋 Detail</button>
+                <button class="panel-tab" id="tab-stats" data-tab="stats">📊 Statistik</button>
+            </div>
+            <div id="tab-details-content" class="tab-content active">
+                <div class="info-content" id="info-content">
+                    <div class="empty-state">Klik pada layer untuk melihat detail informasi</div>
+                </div>
+            </div>
+            <div id="tab-stats-content" class="tab-content">
+                <div class="stats-controls">
+                    <div class="stats-control-group">
+                        <label class="stats-control-label">Pilih Layer:</label>
+                        <select id="stats-layer-select" class="stats-control-select">
+                            <option value="">-- Pilih Layer --</option>
+                        </select>
+                    </div>
+                    <div class="stats-control-group">
+                        <label class="stats-control-label">Pilih Field:</label>
+                        <select id="stats-field-select" class="stats-control-select">
+                            <option value="">-- Pilih Field --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="stats-results" id="stats-results">
+                    <div class="stats-message">Pilih layer dan field untuk menampilkan statistik</div>
+                </div>
+            </div>
+        </div>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
+        <script src="js/multi-style-layer.js"></script>
+        <script src="js/leaflet-svg-shape-markers.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="js/proj4.js"></script>
+        <script src="js/proj4leaflet.js"></script>
+        <script src="data/AdministrasiKecamatanKabupatenTuban_Fixed_1.js"></script>
+        <script src="data/Kecamatan_10km_2.js"></script>
+        <script src="data/Kecamatan_5km_3.js"></script>
+        <script src="data/JangkauanRS10km_4.js"></script>
+        <script src="data/JangkauanRS5km_5.js"></script>
+        <script src="data/PermukimanTuban_6.js"></script>
+        <script src="data/PermurkimanTerjangkau10km_7.js"></script>
+        <script src="data/PermukimanTerjangkau5km_8.js"></script>
+        <script src="data/RSTubes_9.js"></script>
+        <script>
+        var crs = new L.Proj.CRS('EPSG:32749', '+proj=utm +zone=49 +south +datum=WGS84 +units=m +no_defs', {
+            resolutions: [2800, 1400, 700, 350, 175, 84, 42, 21, 11.2, 5.6, 2.8, 1.4, 0.7, 0.35, 0.14, 0.07],
+        });
+        var map = L.map('map', {
+            crs: crs,
+            continuousWorld: false,
+            worldCopyJump: false, 
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-7.195264935424733,111.5309341778916],[-6.679113580292416,112.27909720298751]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        
+        // Function to display feature information in the info panel
+        function displayFeatureInfo(feature, layerName) {
+            var properties = feature.properties;
+            var infoContent = document.getElementById('info-content');
+            var infoTitle = document.getElementById('info-title');
+            var tableHTML = '<table class="info-table">';
+            
+            // Set title based on layer or feature name
+            var title = layerName || 'Detail Informasi';
+            if (properties['Kecamatan']) {
+                title = 'Kecamatan: ' + properties['Kecamatan'];
+            } else if (properties['Nama']) {
+                title = 'Nama: ' + properties['Nama'];
+            }
+            infoTitle.textContent = title;
+            
+            // Build table from feature properties (skip Foto fields)
+            for (var key in properties) {
+                if (!properties.hasOwnProperty(key)) continue;
+                var value = properties[key];
+                if (value === null || value === '') continue;
+                // Skip any field that relates to photos to avoid loading local file paths
+                if (String(key).toLowerCase().indexOf('foto') !== -1) continue;
+                tableHTML += '<tr><th>' + key + '</th><td>' + String(value).substring(0, 100) + '</td></tr>';
+            }
+            
+            tableHTML += '</table>';
+            infoContent.innerHTML = tableHTML;
+        }
+        
+        // Close panel button
+        document.getElementById('close-panel').addEventListener('click', function() {
+            document.getElementById('info-content').innerHTML = '<div class="empty-state">Klik pada layer untuk melihat detail informasi</div>';
+            document.getElementById('info-title').textContent = 'Detail Informasi';
+            // Switch back to details tab
+            document.getElementById('tab-details').click();
+        });
+        
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_OSMStandard_0');
+        map.getPane('pane_OSMStandard_0').style.zIndex = 400;
+        var layer_OSMStandard_0 = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            pane: 'pane_OSMStandard_0',
+            opacity: 1.0,
+            attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors, CC-BY-SA</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_OSMStandard_0;
+        map.addLayer(layer_OSMStandard_0);
+        function pop_AdministrasiKecamatanKabupatenTuban_Fixed_1(feature, layer) {
+            layer.on('click', function() {
+                displayFeatureInfo(feature, 'Administrasi Kecamatan Kabupaten Tuban');
+            });
+        }
+
+        function style_AdministrasiKecamatanKabupatenTuban_Fixed_1_0() {
+            return {
+                pane: 'pane_AdministrasiKecamatanKabupatenTuban_Fixed_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,223,154,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_AdministrasiKecamatanKabupatenTuban_Fixed_1');
+        map.getPane('pane_AdministrasiKecamatanKabupatenTuban_Fixed_1').style.zIndex = 401;
+        map.getPane('pane_AdministrasiKecamatanKabupatenTuban_Fixed_1').style['mix-blend-mode'] = 'normal';
+        var layer_AdministrasiKecamatanKabupatenTuban_Fixed_1 = new L.geoJson(json_AdministrasiKecamatanKabupatenTuban_Fixed_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_AdministrasiKecamatanKabupatenTuban_Fixed_1',
+            layerName: 'layer_AdministrasiKecamatanKabupatenTuban_Fixed_1',
+            pane: 'pane_AdministrasiKecamatanKabupatenTuban_Fixed_1',
+            onEachFeature: pop_AdministrasiKecamatanKabupatenTuban_Fixed_1,
+            style: style_AdministrasiKecamatanKabupatenTuban_Fixed_1_0,
+        });
+        bounds_group.addLayer(layer_AdministrasiKecamatanKabupatenTuban_Fixed_1);
+        map.addLayer(layer_AdministrasiKecamatanKabupatenTuban_Fixed_1);
+        function pop_Kecamatan_10km_2(feature, layer) {
+            layer.on('click', function() {
+                displayFeatureInfo(feature, 'Kecamatan 10km');
+            });
+        }
+
+        function style_Kecamatan_10km_2_0(feature) {
+            if (feature.properties['Persentase Terjangkau'] >= 0.000000 && feature.properties['Persentase Terjangkau'] <= 25.000000 ) {
+                return {
+                pane: 'pane_Kecamatan_10km_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(215,25,28,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['Persentase Terjangkau'] >= 25.000000 && feature.properties['Persentase Terjangkau'] <= 50.000000 ) {
+                return {
+                pane: 'pane_Kecamatan_10km_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,201,129,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['Persentase Terjangkau'] >= 50.000000 && feature.properties['Persentase Terjangkau'] <= 75.000000 ) {
+                return {
+                pane: 'pane_Kecamatan_10km_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(196,230,135,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['Persentase Terjangkau'] >= 75.000000 && feature.properties['Persentase Terjangkau'] <= 100.000000 ) {
+                return {
+                pane: 'pane_Kecamatan_10km_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(26,150,65,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_Kecamatan_10km_2');
+        map.getPane('pane_Kecamatan_10km_2').style.zIndex = 402;
+        map.getPane('pane_Kecamatan_10km_2').style['mix-blend-mode'] = 'normal';
+        var layer_Kecamatan_10km_2 = new L.geoJson(json_Kecamatan_10km_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Kecamatan_10km_2',
+            layerName: 'layer_Kecamatan_10km_2',
+            pane: 'pane_Kecamatan_10km_2',
+            onEachFeature: pop_Kecamatan_10km_2,
+            style: style_Kecamatan_10km_2_0,
+        });
+        bounds_group.addLayer(layer_Kecamatan_10km_2);
+        map.addLayer(layer_Kecamatan_10km_2);
+        function pop_Kecamatan_5km_3(feature, layer) {
+            layer.on('click', function() {
+                displayFeatureInfo(feature, 'Kecamatan 5km');
+            });
+        }
+
+        function style_Kecamatan_5km_3_0(feature) {
+            if (feature.properties['Persentase Keterjangkauan '] >= 0.000000 && feature.properties['Persentase Keterjangkauan '] <= 25.000000 ) {
+                return {
+                pane: 'pane_Kecamatan_5km_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(215,25,28,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['Persentase Keterjangkauan '] >= 25.000000 && feature.properties['Persentase Keterjangkauan '] <= 50.000000 ) {
+                return {
+                pane: 'pane_Kecamatan_5km_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(254,201,129,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['Persentase Keterjangkauan '] >= 50.000000 && feature.properties['Persentase Keterjangkauan '] <= 75.000000 ) {
+                return {
+                pane: 'pane_Kecamatan_5km_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(196,230,135,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['Persentase Keterjangkauan '] >= 75.000000 && feature.properties['Persentase Keterjangkauan '] <= 100.000000 ) {
+                return {
+                pane: 'pane_Kecamatan_5km_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(26,150,65,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_Kecamatan_5km_3');
+        map.getPane('pane_Kecamatan_5km_3').style.zIndex = 403;
+        map.getPane('pane_Kecamatan_5km_3').style['mix-blend-mode'] = 'normal';
+        var layer_Kecamatan_5km_3 = new L.geoJson(json_Kecamatan_5km_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Kecamatan_5km_3',
+            layerName: 'layer_Kecamatan_5km_3',
+            pane: 'pane_Kecamatan_5km_3',
+            onEachFeature: pop_Kecamatan_5km_3,
+            style: style_Kecamatan_5km_3_0,
+        });
+        bounds_group.addLayer(layer_Kecamatan_5km_3);
+        map.addLayer(layer_Kecamatan_5km_3);
+        function pop_JangkauanRS10km_4(feature, layer) {
+            layer.on('click', function() {
+                displayFeatureInfo(feature, 'Jangkauan RS 10km');
+            });
+        }
+
+        function style_JangkauanRS10km_4_0() {
+            return {
+                pane: 'pane_JangkauanRS10km_4',
+                opacity: 0.5,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 0.5,
+                fillColor: 'rgba(251,154,153,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_JangkauanRS10km_4');
+        map.getPane('pane_JangkauanRS10km_4').style.zIndex = 404;
+        map.getPane('pane_JangkauanRS10km_4').style['mix-blend-mode'] = 'normal';
+        var layer_JangkauanRS10km_4 = new L.geoJson(json_JangkauanRS10km_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_JangkauanRS10km_4',
+            layerName: 'layer_JangkauanRS10km_4',
+            pane: 'pane_JangkauanRS10km_4',
+            onEachFeature: pop_JangkauanRS10km_4,
+            style: style_JangkauanRS10km_4_0,
+        });
+        bounds_group.addLayer(layer_JangkauanRS10km_4);
+        map.addLayer(layer_JangkauanRS10km_4);
+        function pop_JangkauanRS5km_5(feature, layer) {
+            layer.on('click', function() {
+                displayFeatureInfo(feature, 'Jangkauan RS 5km');
+            });
+        }
+
+        function style_JangkauanRS5km_5_0() {
+            return {
+                pane: 'pane_JangkauanRS5km_5',
+                opacity: 0.5,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 0.5,
+                fillColor: 'rgba(232,113,141,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_JangkauanRS5km_5');
+        map.getPane('pane_JangkauanRS5km_5').style.zIndex = 405;
+        map.getPane('pane_JangkauanRS5km_5').style['mix-blend-mode'] = 'normal';
+        var layer_JangkauanRS5km_5 = new L.geoJson(json_JangkauanRS5km_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_JangkauanRS5km_5',
+            layerName: 'layer_JangkauanRS5km_5',
+            pane: 'pane_JangkauanRS5km_5',
+            onEachFeature: pop_JangkauanRS5km_5,
+            style: style_JangkauanRS5km_5_0,
+        });
+        bounds_group.addLayer(layer_JangkauanRS5km_5);
+        map.addLayer(layer_JangkauanRS5km_5);
+        function pop_PermukimanTuban_6(feature, layer) {
+            layer.on('click', function() {
+                displayFeatureInfo(feature, 'Permukiman Tuban');
+            });
+        }
+
+        function style_PermukimanTuban_6_0() {
+            return {
+                pane: 'pane_PermukimanTuban_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(145,82,45,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_PermukimanTuban_6');
+        map.getPane('pane_PermukimanTuban_6').style.zIndex = 406;
+        map.getPane('pane_PermukimanTuban_6').style['mix-blend-mode'] = 'normal';
+        var layer_PermukimanTuban_6 = new L.geoJson(json_PermukimanTuban_6, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_PermukimanTuban_6',
+            layerName: 'layer_PermukimanTuban_6',
+            pane: 'pane_PermukimanTuban_6',
+            onEachFeature: pop_PermukimanTuban_6,
+            style: style_PermukimanTuban_6_0,
+        });
+        bounds_group.addLayer(layer_PermukimanTuban_6);
+        map.addLayer(layer_PermukimanTuban_6);
+        function pop_PermurkimanTerjangkau10km_7(feature, layer) {
+            layer.on('click', function() {
+                displayFeatureInfo(feature, 'Permukiman Terjangkau 10km');
+            });
+        }
+
+        function style_PermurkimanTerjangkau10km_7_0() {
+            return {
+                pane: 'pane_PermurkimanTerjangkau10km_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(213,180,60,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PermurkimanTerjangkau10km_7');
+        map.getPane('pane_PermurkimanTerjangkau10km_7').style.zIndex = 407;
+        map.getPane('pane_PermurkimanTerjangkau10km_7').style['mix-blend-mode'] = 'normal';
+        var layer_PermurkimanTerjangkau10km_7 = new L.geoJson(json_PermurkimanTerjangkau10km_7, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PermurkimanTerjangkau10km_7',
+            layerName: 'layer_PermurkimanTerjangkau10km_7',
+            pane: 'pane_PermurkimanTerjangkau10km_7',
+            onEachFeature: pop_PermurkimanTerjangkau10km_7,
+            style: style_PermurkimanTerjangkau10km_7_0,
+        });
+        bounds_group.addLayer(layer_PermurkimanTerjangkau10km_7);
+        map.addLayer(layer_PermurkimanTerjangkau10km_7);
+        function pop_PermukimanTerjangkau5km_8(feature, layer) {
+            layer.on('click', function() {
+                displayFeatureInfo(feature, 'Permukiman Terjangkau 5km');
+            });
+        }
+
+        function style_PermukimanTerjangkau5km_8_0() {
+            return {
+                pane: 'pane_PermukimanTerjangkau5km_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(152,125,183,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PermukimanTerjangkau5km_8');
+        map.getPane('pane_PermukimanTerjangkau5km_8').style.zIndex = 408;
+        map.getPane('pane_PermukimanTerjangkau5km_8').style['mix-blend-mode'] = 'normal';
+        var layer_PermukimanTerjangkau5km_8 = new L.geoJson(json_PermukimanTerjangkau5km_8, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PermukimanTerjangkau5km_8',
+            layerName: 'layer_PermukimanTerjangkau5km_8',
+            pane: 'pane_PermukimanTerjangkau5km_8',
+            onEachFeature: pop_PermukimanTerjangkau5km_8,
+            style: style_PermukimanTerjangkau5km_8_0,
+        });
+        bounds_group.addLayer(layer_PermukimanTerjangkau5km_8);
+        map.addLayer(layer_PermukimanTerjangkau5km_8);
+        function pop_RSTubes_9(feature, layer) {
+            layer.on('click', function() {
+                displayFeatureInfo(feature, 'RS Tuban');
+            });
+        }
+
+        function style_RSTubes_9_0(feature) {
+            switch(String(feature.properties['Tipe'])) {
+                case 'B':
+                    return {
+                pane: 'pane_RSTubes_9',
+                radius: 10.4,
+                opacity: 1,
+                color: 'rgba(227,26,28,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(139,233,71,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'C':
+                    return {
+                pane: 'pane_RSTubes_9',
+                radius: 10.4,
+                opacity: 1,
+                color: 'rgba(227,26,28,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,212,8,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'D':
+                    return {
+                pane: 'pane_RSTubes_9',
+                radius: 10.4,
+                opacity: 1,
+                color: 'rgba(227,26,28,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(85,196,206,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        function style_RSTubes_9_1(feature) {
+            switch(String(feature.properties['Tipe'])) {
+                case 'B':
+                    return {
+                pane: 'pane_RSTubes_9',
+                radius: 6.0,
+                opacity: 1,
+                color: 'rgba(227,26,28,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(139,233,71,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'C':
+                    return {
+                pane: 'pane_RSTubes_9',
+                radius: 6.0,
+                opacity: 1,
+                color: 'rgba(227,26,28,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,212,8,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'D':
+                    return {
+                pane: 'pane_RSTubes_9',
+                radius: 6.0,
+                opacity: 1,
+                color: 'rgba(227,26,28,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(85,196,206,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_RSTubes_9');
+        map.getPane('pane_RSTubes_9').style.zIndex = 409;
+        map.getPane('pane_RSTubes_9').style['mix-blend-mode'] = 'normal';
+        var layer_RSTubes_9 = new L.geoJson.multiStyle(json_RSTubes_9, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RSTubes_9',
+            layerName: 'layer_RSTubes_9',
+            pane: 'pane_RSTubes_9',
+            onEachFeature: pop_RSTubes_9,
+            pointToLayers: [function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.shapeMarker(latlng, style_RSTubes_9_0(feature));
+            },function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.shapeMarker(latlng, style_RSTubes_9_1(feature));
+            },
+        ]});
+        bounds_group.addLayer(layer_RSTubes_9);
+        map.addLayer(layer_RSTubes_9);
+        var overlaysTree = [
+            {label: 'RS Tubes<br /><table><tr><td style="text-align: center;"><img src="legend/RSTubes_9_B0.png" /></td><td>B</td></tr><tr><td style="text-align: center;"><img src="legend/RSTubes_9_C1.png" /></td><td>C</td></tr><tr><td style="text-align: center;"><img src="legend/RSTubes_9_D2.png" /></td><td>D</td></tr></table>', layer: layer_RSTubes_9},
+        {label: '<b>Skenario Jangkauan 5 km</b>',  selectAllCheckbox: true, children: [
+            {label: '<img src="legend/PermukimanTerjangkau5km_8.png" /> Permukiman Terjangkau 5km', layer: layer_PermukimanTerjangkau5km_8},
+            {label: '<img src="legend/JangkauanRS5km_5.png" /> Jangkauan RS 5km', layer: layer_JangkauanRS5km_5},
+            {label: 'Kecamatan_5km<br /><table><tr><td style="text-align: center;"><img src="legend/Kecamatan_5km_3_0250.png" /></td><td>0% - 25%</td></tr><tr><td style="text-align: center;"><img src="legend/Kecamatan_5km_3_25501.png" /></td><td>25% - 50%</td></tr><tr><td style="text-align: center;"><img src="legend/Kecamatan_5km_3_50752.png" /></td><td>50% - 75%</td></tr><tr><td style="text-align: center;"><img src="legend/Kecamatan_5km_3_751003.png" /></td><td>75% - 100%</td></tr></table>', layer: layer_Kecamatan_5km_3},
+        {label: '<b>Skenario Jangkauan 10 Km</b>',  selectAllCheckbox: true, children: [
+            {label: '<img src="legend/PermurkimanTerjangkau10km_7.png" /> Permurkiman Terjangkau 10km', layer: layer_PermurkimanTerjangkau10km_7},
+            {label: '<img src="legend/JangkauanRS10km_4.png" /> Jangkauan RS 10km', layer: layer_JangkauanRS10km_4},]},
+            {label: 'Kecamatan_10km<br /><table><tr><td style="text-align: center;"><img src="legend/Kecamatan_10km_2_0250.png" /></td><td>0% - 25%</td></tr><tr><td style="text-align: center;"><img src="legend/Kecamatan_10km_2_25501.png" /></td><td>25% - 50%</td></tr><tr><td style="text-align: center;"><img src="legend/Kecamatan_10km_2_50752.png" /></td><td>50% - 75%</td></tr><tr><td style="text-align: center;"><img src="legend/Kecamatan_10km_2_751003.png" /></td><td>75% - 100%</td></tr></table>', layer: layer_Kecamatan_10km_2},]},
+         {label: '<img src="legend/AdministrasiKecamatanKabupatenTuban_Fixed_1.png" /> Administrasi Kecamatan Kabupaten Tuban_Fixed', layer: layer_AdministrasiKecamatanKabupatenTuban_Fixed_1},
+        {label: "OSM Standard", layer: layer_OSMStandard_0, radioGroup: 'bm' },]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: false, 
+        });
+        lay.addTo(map);
+		document.addEventListener("DOMContentLoaded", function() {
+            // set new Layers List height which considers toggle icon
+            function newLayersListHeight() {
+                var layerScrollbarElement = document.querySelector('.leaflet-control-layers-scrollbar');
+                if (layerScrollbarElement) {
+                    var layersListElement = document.querySelector('.leaflet-control-layers-list');
+                    var originalHeight = layersListElement.style.height 
+                        || window.getComputedStyle(layersListElement).height;
+                    var newHeight = parseFloat(originalHeight) - 50;
+                    layersListElement.style.height = newHeight + 'px';
+                }
+            }
+            var isLayersListExpanded = true;
+            var controlLayersElement = document.querySelector('.leaflet-control-layers');
+            var toggleLayerControl = document.querySelector('.leaflet-control-layers-toggle');
+            // toggle Collapsed/Expanded and apply new Layers List height
+            toggleLayerControl.addEventListener('click', function() {
+                if (isLayersListExpanded) {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                } else {
+                    controlLayersElement.classList.add('leaflet-control-layers-expanded');
+                }
+                isLayersListExpanded = !isLayersListExpanded;
+                newLayersListHeight()
+            });	
+			// apply new Layers List height if toggle layerstree
+			if (controlLayersElement) {
+				controlLayersElement.addEventListener('click', function(event) {
+					var toggleLayerHeaderPointer = event.target.closest('.leaflet-layerstree-header-pointer span');
+					if (toggleLayerHeaderPointer) {
+						newLayersListHeight();
+					}
+				});
+			}
+            // Collapsed/Expanded at Start to apply new height
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            // Collapsed touch/small screen
+            var isSmallScreen = window.innerWidth < 650;
+            if (isSmallScreen) {
+                setTimeout(function() {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                    isLayersListExpanded = !isLayersListExpanded;
+                }, 500);
+            }  
+        });       
+        setBounds();
+        var i = 0;
+        layer_AdministrasiKecamatanKabupatenTuban_Fixed_1.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['Kecamatan'] !== null?String('<div style="color: #323232; font-size: 12pt; font-weight: bold; font-family: \'Bahnschrift SemiBold\', sans-serif;">' + layer.feature.properties['Kecamatan']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_AdministrasiKecamatanKabupatenTuban_Fixed_1'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        resetLabels([layer_AdministrasiKecamatanKabupatenTuban_Fixed_1]);
+        map.on("zoomend", function(){
+            resetLabels([layer_AdministrasiKecamatanKabupatenTuban_Fixed_1]);
+        });
+        map.on("layeradd", function(){
+            resetLabels([layer_AdministrasiKecamatanKabupatenTuban_Fixed_1]);
+        });
+        map.on("layerremove", function(){
+            resetLabels([layer_AdministrasiKecamatanKabupatenTuban_Fixed_1]);
+        });
+        
+        // ==================== STATISTICS PANEL FEATURE ====================
+        // Store all map layers for statistics
+        var layersForStats = {
+            'Administrasi Kecamatan': { data: json_AdministrasiKecamatanKabupatenTuban_Fixed_1, layer: layer_AdministrasiKecamatanKabupatenTuban_Fixed_1 },
+            'Kecamatan 10km': { data: json_Kecamatan_10km_2, layer: layer_Kecamatan_10km_2 },
+            'Kecamatan 5km': { data: json_Kecamatan_5km_3, layer: layer_Kecamatan_5km_3 },
+            'Jangkauan RS 10km': { data: json_JangkauanRS10km_4, layer: layer_JangkauanRS10km_4 },
+            'Jangkauan RS 5km': { data: json_JangkauanRS5km_5, layer: layer_JangkauanRS5km_5 },
+            'Permukiman Tuban': { data: json_PermukimanTuban_6, layer: layer_PermukimanTuban_6 },
+            'Permukiman Terjangkau 10km': { data: json_PermurkimanTerjangkau10km_7, layer: layer_PermurkimanTerjangkau10km_7 },
+            'Permukiman Terjangkau 5km': { data: json_PermukimanTerjangkau5km_8, layer: layer_PermukimanTerjangkau5km_8 },
+            'RS Tubes': { data: json_RSTubes_9, layer: layer_RSTubes_9 }
+        };
+        
+        // Tab switching functionality
+        var tabButtons = document.querySelectorAll('.panel-tab');
+        var tabContents = document.querySelectorAll('.tab-content');
+        
+        tabButtons.forEach(function(button) {
+            button.addEventListener('click', function() {
+                var tabName = this.getAttribute('data-tab');
+                
+                // Remove active class from all tabs and contents
+                tabButtons.forEach(function(btn) { btn.classList.remove('active'); });
+                tabContents.forEach(function(content) { content.classList.remove('active'); });
+                
+                // Add active class to clicked tab and corresponding content
+                button.classList.add('active');
+                document.getElementById('tab-' + tabName + '-content').classList.add('active');
+                
+                // Update stats layer select on first click
+                if (tabName === 'stats' && document.getElementById('stats-layer-select').options.length === 1) {
+                    updateLayerSelect();
+                }
+            });
+        });
+        
+        // Populate layer select dropdown
+        function updateLayerSelect() {
+            var layerSelect = document.getElementById('stats-layer-select');
+            layerSelect.innerHTML = '<option value="">-- Pilih Layer --</option>';
+            
+            for (var layerName in layersForStats) {
+                var option = document.createElement('option');
+                option.value = layerName;
+                option.textContent = layerName;
+                layerSelect.appendChild(option);
+            }
+        }
+        
+        // Get numeric fields from selected layer
+        function updateFieldSelect() {
+            var layerSelect = document.getElementById('stats-layer-select');
+            var fieldSelect = document.getElementById('stats-field-select');
+            var selectedLayer = layerSelect.value;
+            
+            fieldSelect.innerHTML = '<option value="">-- Pilih Field --</option>';
+            
+            if (!selectedLayer || !layersForStats[selectedLayer]) {
+                return;
+            }
+            
+            var layerData = layersForStats[selectedLayer].data;
+            var numericFields = {};
+            
+            // Extract all numeric fields from features
+            if (layerData.features && layerData.features.length > 0) {
+                for (var key in layerData.features[0].properties) {
+                    var value = layerData.features[0].properties[key];
+                    if (typeof value === 'number') {
+                        numericFields[key] = true;
+                    }
+                }
+                
+                // Add numeric fields to dropdown
+                for (var field in numericFields) {
+                    var option = document.createElement('option');
+                    option.value = field;
+                    option.textContent = field;
+                    fieldSelect.appendChild(option);
+                }
+            }
+        }
+        
+        // Calculate statistics for selected field
+        function calculateStatistics(layerName, fieldName) {
+            if (!layerName || !fieldName || !layersForStats[layerName]) {
+                return null;
+            }
+            
+            var layerData = layersForStats[layerName].data;
+            var values = [];
+            
+            // Extract numeric values from all features
+            if (layerData.features) {
+                layerData.features.forEach(function(feature) {
+                    var value = feature.properties[fieldName];
+                    if (typeof value === 'number' && !isNaN(value)) {
+                        values.push(value);
+                    }
+                });
+            }
+            
+            if (values.length === 0) {
+                return null;
+            }
+            
+            // Calculate statistics
+            var min = Math.min.apply(null, values);
+            var max = Math.max.apply(null, values);
+            var sum = values.reduce(function(a, b) { return a + b; }, 0);
+            var average = sum / values.length;
+            
+            return {
+                min: min,
+                max: max,
+                average: average,
+                sum: sum,
+                count: values.length
+            };
+        }
+        
+        // Display statistics in UI
+        function displayStatistics(stats) {
+            var resultsDiv = document.getElementById('stats-results');
+            
+            if (!stats) {
+                resultsDiv.innerHTML = '<div class="stats-message">Tidak ada data numerik pada field yang dipilih</div>';
+                return;
+            }
+            
+            var html = '<div class="stats-grid">' +
+                '<div class="stats-item min">' +
+                    '<div class="stats-label">Minimum</div>' +
+                    '<div class="stats-value">' + stats.min.toFixed(2) + '</div>' +
+                '</div>' +
+                '<div class="stats-item max">' +
+                    '<div class="stats-label">Maximum</div>' +
+                    '<div class="stats-value">' + stats.max.toFixed(2) + '</div>' +
+                '</div>' +
+                '<div class="stats-item avg">' +
+                    '<div class="stats-label">Rata-rata</div>' +
+                    '<div class="stats-value">' + stats.average.toFixed(2) + '</div>' +
+                '</div>' +
+                '<div class="stats-item sum">' +
+                    '<div class="stats-label">Total (Sum)</div>' +
+                    '<div class="stats-value">' + stats.sum.toFixed(2) + '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="stats-count">Jumlah data: ' + stats.count + ' fitur</div>';
+            
+            resultsDiv.innerHTML = html;
+        }
+        
+        // Event listeners for statistics controls
+        document.getElementById('stats-layer-select').addEventListener('change', function() {
+            updateFieldSelect();
+            document.getElementById('stats-results').innerHTML = '<div class="stats-message">Pilih field untuk menampilkan statistik</div>';
+        });
+        
+        document.getElementById('stats-field-select').addEventListener('change', function() {
+            var layerSelect = document.getElementById('stats-layer-select');
+            var fieldSelect = document.getElementById('stats-field-select');
+            var selectedLayer = layerSelect.value;
+            var selectedField = fieldSelect.value;
+            
+            if (selectedLayer && selectedField) {
+                var stats = calculateStatistics(selectedLayer, selectedField);
+                displayStatistics(stats);
+            } else {
+                document.getElementById('stats-results').innerHTML = '<div class="stats-message">Pilih layer dan field untuk menampilkan statistik</div>';
+            }
+        });
+        </script>        
+    </body>
+</html>

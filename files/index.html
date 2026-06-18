@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jangkauan Layanan Rumah Sakit terhadap Permukiman — Kabupaten Tuban</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- progress contour indicator -->
+<div class="scroll-contour" aria-hidden="true">
+  <svg viewBox="0 0 40 100" preserveAspectRatio="none">
+    <path class="contour-line" d="M 20 0 Q 35 25, 10 50 Q -5 75, 20 100" />
+  </svg>
+</div>
+
+<nav class="navbar" id="navbar">
+  <span class="nav-mark">Kelompok 8&#8202;/&#8202;Kelas D</span>
+  <ul class="nav-links">
+    <li><a href="#beranda">Beranda</a></li>
+    <li><a href="#latar">Latar Belakang</a></li>
+    <li><a href="#metodologi">Metodologi</a></li>
+    <li><a href="#peta">Peta Interaktif</a></li>
+    <li><a href="#temuan">Temuan</a></li>
+  </ul>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero" id="beranda">
+  <div class="hero-rings" aria-hidden="true">
+    
+  </div>
+
+  <div class="hero-content">
+    <p class="eyebrow">Tugas Besar &mdash; Sistem Informasi Perencanaan</p>
+    <h1 class="hero-title">WebGIS Analisis<br>Keterjangkauan<br><span class="hero-accent">Rumah Sakit Terhadap Permukiman</span> di Kabupaten Tuban</h1>
+    <p class="hero-sub">
+      Pemetaan jangkauan layanan rumah sakit di Kabupaten Tuban, Jawa Timur, untuk mendukung
+      evaluasi pemerataan fasilitas kesehatan dan perencanaan infrastruktur pendukung aksesibilitas. 
+    </p>
+    <a href="#latar" class="scroll-cta">
+      <span>Jelajahi kajian</span>
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v11M2 7l5 5 5-5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </div>
+
+  <div class="hero-meta">
+    <span>Kabupaten Tuban, Jawa Timur</span>
+    <span class="dot">&middot;</span>
+    <span id="status-badge"></span>
+  </div>
+</header>
+
+<!-- ============ LATAR BELAKANG ============ -->
+<section class="section section-light" id="latar">
+  <div class="section-inner">
+    <p class="section-eyebrow">Latar Belakang</p>
+    <h2 class="section-title">Akses layanan kesehatan tidak terdistribusi secara merata</h2>
+
+    <div class="two-col">
+      <div class="col-text">
+        <p>
+          Rumah sakit merupakan salah satu komponen penting dalam mendukung kualitas hidup masyarakat.
+          Ketersediaan rumah sakit yang memadai, sangat dibutuhkan karena rumah sakit memiliki fungsi
+          sebagai pusat pelayanan kesehatan lanjutan, rujukan, dan penanganan kondisi darurat.
+          Selain ketersediaanya, kemudahan masyarakat dalam menjangkau rumah sakit juga menjadi faktor penting, 
+          karena akses yang cepat dan jarak tempuh yang terjangkau dapat meningkatkan efektivitas pelayanan kesehatan yang diterima masyarakat.
+        </p>
+        <p>
+          Di Kabupaten Tuban, wilayah administratif yang luas dengan persebaran
+          permukiman yang tidak kompak menimbulkan potensi <em>blank spot</em> — area
+          yang secara spasial berada jauh dari fasilitas rumah sakit mana pun.
+          Kajian ini disusun untuk memetakan kondisi tersebut secara terukur.
+        </p>
+        <p>
+          Hasil pemetaan diharapkan dapat menjadi dasar pertimbangan dalam evaluasi
+          pemerataan fasilitas kesehatan dan perencanaan infrastruktur pendukung
+          aksesibilitas, seperti jaringan jalan dan transportasi umum.
+        </p>
+      </div>
+      </section>
+  </div>
+      <div class="col-stats">
+        <div class="stat-card">
+          <span class="stat-num" data-fill="-">Rumah Sakit yang Dianalisis</span>
+          <span class="stat-label"> <b>Tipe B</b> <br>RSUD Dr. R. Koesma Tuban <br><b>Tipe C</b> <br>
+            RS Nahdlatul Ulama Tuban, RS Medika Mulia Tuban, RSUD R. Ali Manshur Jatirogo
+          <br><b>Tipe D</b> <br>RS Muhammadiyah Tuban, RS Graha Husada Singgahan
+        
+          </span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num" data-fill="—">20 Kecamatan</span>
+          <span class="stat-label">Kecamatan yang dianalisis</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num" data-fill="—">Metode Analisis</span>
+          <span class="stat-label"><b>1. Spasial Network Analysis (Service area)</b> <br> Menggunakan travel time "Shortest" dengan jangkauan 5 km dan 10 km <br> <b>Analisis Convex Hull</b> <br>Deliniasi jalan batas jangkauan terluar untuk mengetahui daerah yang terjangkau <br>
+          <b>Perhitungan Luas Terjangkau</b> <br> Melalui intersect dengan permukiman</span>
+        </div>
+    </div>
+  </div>
+
+
+<!-- ============ METODOLOGI ============ -->
+<section class="section section-dark" id="metodologi">
+  <div class="section-inner">
+    <p class="section-eyebrow section-eyebrow-light">Metodologi</p>
+    <h2 class="section-title section-title-light">Alur Kajian Spasial</h2>
+    <p class="section-lead">
+      Pemetaan jangkauan layanan disusun melalui tahapan pengumpulan data,
+      pemrosesan jaringan jalan, dan analisis area layanan (service area) di QGIS sebelum dipublikasikan sebagai peta interaktif.
+    </p>
+
+   <div style="text-align:center; margin-top:30px;">
+  <a href="https://drive.google.com/file/d/1Axwo11MbL8BArFPgW754gi7yKcJlvdcY/view?usp=drive_link"
+     target="_blank"
+     style="
+        display:inline-block;
+        padding:12px 24px;
+        background:#ffffff;
+        color:#0b2d5c;
+        text-decoration:none;
+        border-radius:10px;
+        font-weight:600;">
+     Lihat Flowchart Metodologi
+  </a>
+</div> 
+
+  </div>
+</section>
+s
+<!-- ============ PETA INTERAKTIF ============ -->
+<section class="section section-map" id="peta">
+  <div class="section-inner section-inner-wide">
+    <p class="section-eyebrow">Peta Interaktif</p>
+    <h2 class="section-title">Jelajahi Jangkauan Layanan Rumah Sakit</h2>
+    <p class="section-lead">
+      Peta di bawah ini akan menampilkan hasil analisis WebGIS secara langsung.
+      Gunakan kontrol layer untuk membandingkan area layanan tiap rumah sakit
+      dengan persebaran permukiman.
+    </p>
+
+    <div class="map-frame">
+      <!--
+        ====================================================================
+        GANTI BARIS DI BAWAH INI setelah hasil qgis2web siap.
+        Cara pakai:
+        1. Export project QGIS via qgis2web menjadi folder (misal: peta-tuban/)
+        2. Copy seluruh folder tersebut ke dalam folder project ini
+        3. Ganti src="map-placeholder.html" menjadi src="peta-tuban/index.html"
+        ====================================================================
+      -->
+      <iframe
+        src="Peta Tuban/index.html"
+        title="Peta Jangkauan Layanan Rumah Sakit Tuban"
+        loading="lazy">
+      </iframe>
+    </div>
+
+    <p class="map-caption">
+      Catatan: Peta diatas dapat disesuaikan masing-masing layernya 
+      tergantung skenario dan analisis yang ingin dilakukan
+
+    </p>
+  </div>
+</section>
+
+<!-- ============ TEMUAN & KESIMPULAN ============ -->
+<section class="section section-light" id="temuan">
+  <div class="section-inner">
+    <p class="section-eyebrow">Temuan &amp; Kesimpulan</p>
+    <h2 class="section-title"> Berikut merupakan hasil analisis yang bisa didapat melalui peta interaktif</h2>
+
+    <div class="finding-grid">
+      <div class="finding-card">
+        <h3>Cakupan Layanan</h3>
+        <p class="placeholder-text">Berdasarkan analisis, melalui skenario jangkauan 5 km didapat kecamatan yang terjangkau sangat baik adalah Kecamatan Tuban dan disusul oleh Kec. Jatirogo. Namun pada skenario 10 km, 
+          persentase pemukiman yang terjangkau di tiap kecamatan semakin meningkat. Hal ini menyebabkan lebih banyak kecamatan yang terjangkau oleh Rumah Sakit, yaitu Kec.Tuban, Kec. Semanding, Kec. Meraurak, Kec. Bangilan, dan Kec. Jatirogo dengan indikator sangat terjangkau.</p>
+      </div>
+      <div class="finding-card">
+        <h3>Wilayah Yang Perlu Diperhatikan</h3>
+        <p class="placeholder-text">Wilayah yang perlu diperhatikan adalah wilayah yang masih belum dapat terjangkau, baik dalam skenario 5km maupun 10km. Terdapat 11 Kecamatan, yaitu Kec. Widang, Kec. Plumpang, Kec. Soko, 
+          Kec. Parengan, Kec. Grabakan, Kec. Montong, Kec. Kerek, Kec. Tambakboyo
+          Kec. Bancar, Kec. Jenu dan Kec. Senori
+        </p>
+      </div>
+      <div class="finding-card">
+        <h3>Rekomendasi</h3>
+        <p class="placeholder-text"></p><i>Hasil analisis jangkauan layanan rumah sakit dapat digunakan sebagai dasar identifikasi wilayah yang masih memiliki keterbatasan akses terhadap fasilitas kesehatan. Informasi ini diharapkan menjadi bahan pertimbangan dalam pemerataan pelayanan kesehatan, pengembangan fasilitas rumah sakit, serta peningkatan aksesibilitas masyarakat di Kabupaten Tuban.</i></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <p>Kajian Sistem Informasi Geografis &middot; Jangkauan Layanan Rumah Sakit Kabupaten Tuban &middot; 2026</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
